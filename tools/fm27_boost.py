@@ -163,12 +163,12 @@ def patch_live_ui_transitions(pid):
 
     patched_count = 0
     try:
-        # 1. Patch SaveSettings.s_boolCache
-        code_ss = read_mem(ga_base + 0x018E0B60, 64)
+        # 1. Patch SaveSettings.s_boolCache (SI.Core.SaveSettings::ClearAllKeys @ RVA 0x0192AA00)
+        code_ss = read_mem(ga_base + 0x0192AA00, 64)
         pos_ss = code_ss.find(b"\x48\x8b\x05")
         if pos_ss != -1:
             disp_ss = struct.unpack_from("<i", code_ss, pos_ss + 3)[0]
-            ss_typeinfo_rva = 0x018E0B60 + pos_ss + 7 + disp_ss
+            ss_typeinfo_rva = 0x0192AA00 + pos_ss + 7 + disp_ss
             ss_klass = read_u64(ga_base + ss_typeinfo_rva)
             ss_static = read_u64(ss_klass + 0xB8)
             bool_dict = read_u64(ss_static + 0x20)
@@ -193,12 +193,12 @@ def patch_live_ui_transitions(pid):
                                 write_mem(entry_addr + 16, struct.pack("<B", target_bools[kname]))
                                 patched_count += 1
 
-        # 2. Patch PanelLayerSettings LayerDescriptions (Menu, Report, Card, ModalDialog)
-        code_pls = read_mem(ga_base + 0x01945990, 64)
+        # 2. Patch PanelLayerSettings LayerDescriptions (SI.UI.PanelLayerSettings::get_Instance @ RVA 0x019913E0)
+        code_pls = read_mem(ga_base + 0x019913E0, 64)
         pos_pls = code_pls.find(b"\x48\x8b\x05")
         if pos_pls != -1:
             disp_pls = struct.unpack_from("<i", code_pls, pos_pls + 3)[0]
-            pls_typeinfo_rva = 0x01945990 + pos_pls + 7 + disp_pls
+            pls_typeinfo_rva = 0x019913E0 + pos_pls + 7 + disp_pls
             pls_klass = read_u64(ga_base + pls_typeinfo_rva)
             pls_static = read_u64(pls_klass + 0xB8)
             pls_instance = read_u64(pls_static + 0)

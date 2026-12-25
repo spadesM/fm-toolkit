@@ -48,10 +48,86 @@ def _lz4_decompress(src: bytes, size: int) -> bytes:
     return lz4_decompress_block(src, size)
 
 
+def _lz4_compress_py(src: bytes) -> bytes:
+    """Pure-Python LZ4 raw block compressor (no size header), compatible with UnityFS LZ4/LZ4HC blocks."""
+    n = len(src)
+    out = bytearray()
+    if n < 13:
+        lit_len = n
+        if lit_len < 15:
+            out.append(lit_len << 4)
+        else:
+            out.append(0xF0)
+            rem = lit_len - 15
+            while rem >= 255:
+                out.append(255)
+                rem -= 255
+            out.append(rem)
+        out.extend(src)
+        return bytes(out)
+
+    htable: dict[bytes, int] = {}
+    anchor = 0
+    i = 0
+    limit = n - 12
+    match_limit = n - 5
+
+    while i <= limit:
+        key = src[i : i + 4]
+        ref = htable.get(key, -1)
+        htable[key] = i
+        if ref >= 0 and 0 < i - ref <= 0xFFFF and src[ref : ref + 4] == key:
+            lit_len = i - anchor
+            offset = i - ref
+            ml = 4
+            max_ml = match_limit - i
+            while ml < max_ml and src[ref + ml] == src[i + ml]:
+                ml += 1
+
+            lit_code = 15 if lit_len >= 15 else lit_len
+            ml_code = 15 if (ml - 4) >= 15 else (ml - 4)
+            out.append((lit_code << 4) | ml_code)
+            if lit_len >= 15:
+                rem = lit_len - 15
+                while rem >= 255:
+                    out.append(255)
+                    rem -= 255
+                out.append(rem)
+            out.extend(src[anchor:i])
+            out.append(offset & 0xFF)
+            out.append((offset >> 8) & 0xFF)
+            if ml - 4 >= 15:
+                rem = ml - 4 - 15
+                while rem >= 255:
+                    out.append(255)
+                    rem -= 255
+                out.append(rem)
+
+            i += ml
+            anchor = i
+            if i >= 2 and i - 2 <= limit:
+                htable[src[i - 2 : i + 2]] = i - 2
+        else:
+            i += 1
+
+    lit_len = n - anchor
+    if lit_len < 15:
+        out.append(lit_len << 4)
+    else:
+        out.append(0xF0)
+        rem = lit_len - 15
+        while rem >= 255:
+            out.append(255)
+            rem -= 255
+        out.append(rem)
+    out.extend(src[anchor:])
+    return bytes(out)
+
+
 def _lz4_compress(src: bytes) -> bytes:
-    if _lz4_block is None:
-        raise RuntimeError("Re-compressing a bundle needs the 'lz4' package:  pip install lz4")
-    return _lz4_block.compress(src, mode="high_compression", compression=12, store_size=False)
+    if _lz4_block is not None:
+        return _lz4_block.compress(src, mode="high_compression", compression=12, store_size=False)
+    return _lz4_compress_py(src)
 
 
 @dataclass

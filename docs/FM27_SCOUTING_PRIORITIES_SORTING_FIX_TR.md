@@ -1,7 +1,7 @@
 # FM27 — Gözlemcilik Öncelikleri Listesinde Sıralama (Sorting) Sorunu: Analiz ve Düzeltme
 
-> **Durum:** Kök neden bulundu. Düzeltme uygulandı ve dosya düzeyinde doğrulandı (5.11.2026). Oyun içinde test edilmesi bekleniyor.
-> **Oyun:** Football Manager 27 (`GameAssembly.dll` 59.361.792 bayt, 2.11.2026; Unity `6000.3.18f1-custom`)
+> **Durum:** Kök neden bulundu. Düzeltme uygulandı ve dosya düzeyinde doğrulandı (5.11.2026 ilk sürüm; **11.11.2026 güncellemesi** sonrası yeniden uyarlandı ve doğrulandı).
+> **Oyun:** Football Manager 27 (`GameAssembly.dll` 59.515.392 bayt, 11.11.2026; Unity `6000.3.18f1-custom`)
 > **Araç:** [`fm26save/ui_patches.py`](../fm26save/ui_patches.py) + [`fm26save/unity_bundle.py`](../fm26save/unity_bundle.py)
 > **Araştırma arşivi:** [`docs/research/scouting_priorities_sorting/`](./research/scouting_priorities_sorting/README.md)
 
@@ -50,15 +50,16 @@ python -m fm26save.ui_patches restore scout-priorities-sorting            # orij
 
 - İlk yazmadan önce bir kez `<bundle>.bak` yedeği oluşturulur; `restore` bu yedeği geri kopyalar.
 - **Oyun güncellemesi** veya Steam'in **"Oyun dosyalarının bütünlüğünü doğrula"** seçeneği orijinal dosyayı geri getirir. Bu durumda `apply` komutunu tekrar çalıştırın.
-- Araç yamalanacak baytı sabit ofsetle değil, **çapa (anchor) dizgesiyle** de doğrular: `Team.ScoutPriorities.SpecificallyScoutedPlayerMove`. Güncellemeyle ofset kayarsa baytı yeniden bulur. Beklenmeyen bir içerik görürse hiçbir şey yazmadan çıkar.
+- Araç yamalanacak baytı önce bundle içindeki **Unity TypeTree (`StreamedTable/UxmlSerializedData`)** şemasını çözerek dinamik olarak bulur, ayrıca **çapa (anchor) dizgesiyle** doğrular: `Team.ScoutPriorities.SpecificallyScoutedPlayerMove`. Böylece oyun güncellemelerinde `StreamedTable` şemasına yeni alanlar eklense bile hedef `DisableSorting` baytı otomatik bulunur; eski sürümden kalan `.bak` yedekleri de otomatik algılanıp yeni sürümün temiz yedeğiyle yenilenir.
 
-**Bu makinede uygulanan durum (5.11.2026):**
+**Bu makinede uygulanan durum (11.11.2026 güncellemesi sonrası):**
 
 | | Değer |
 |---|---|
 | Yamalı dosya | `…\Football Manager 27\fm_Data\StreamingAssets\aa\StandaloneWindows64\ui-visualtreeassets_assets_globalvisualtreeassetpreload.bundle` |
-| Orijinal SHA1 (`.bak`) | `f90e1712551338b4edfbaa9ae425e88a4bb8b126` (3.732.226 bayt) |
-| Yamalı SHA1 | `d87cbaa5c32bc2c15cacf7be59c5519d23b64d68` (3.732.225 bayt) |
+| Orijinal SHA1 (`.bak`, 11.11.2026) | `82ac28a3f2d4ba9bc3ca8f5a8943d69d43f0ac00` (3.731.238 bayt; açılmış `0x1b47184` bayt, ofset `0x119572C`) |
+| Yamalı SHA1 (11.11.2026) | `6fc8255b33b678f04bbb143d83f197289f53ad07` (3.731.240 bayt) |
+| Önceki sürüm (5.11.2026) | Orijinal `f90e1712551338b4edfbaa9ae425e88a4bb8b126` (3.732.226 bayt, ofset `0x1194584`) → Yamalı `d87cbaa5c32bc2c15cacf7be59c5519d23b64d68` |
 
 ## 4. Kök neden: ayrıntılar
 
@@ -87,7 +88,7 @@ python -m fm26save.ui_patches restore scout-priorities-sorting            # orij
 | `FactoryAsset` | `49c25af415c53814d8d3ed658d867204` (`PlayerTableFactory`) |
 | `ResizeColumnWidthsToFit` | `1` |
 | `MovedItemBinding` | `Team.ScoutPriorities.SpecificallyScoutedPlayerMove` |
-| **`DisableSorting`** | **`1`** ← kök neden (sıkıştırılmamış ofset `0x1194584`) |
+| **`DisableSorting`** | **`1`** ← kök neden (sıkıştırılmamış ofset: 11.11.2026 sürümünde `0x119572C`, 2.11.2026 sürümünde `0x1194584`) |
 
 ### 4.3 Sütunlar ve sıralama yolları (`PlayerTableFactory`)
 

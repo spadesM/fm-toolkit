@@ -399,22 +399,30 @@ from fm26save.dof import (  # noqa: E402
 )
 from fm26save.dof_web import serve_dof_dashboard  # noqa: E402
 from fm26save.game_localization import (  # noqa: E402
+    ADDICTIVENESS_RATING_TIERS,
+    ADDICTIVENESS_STRINGS_BY_LANG,
     PLAYER_ATTRIBUTE_GROUPS,
     STAFF_ATTRIBUTE_GROUPS,
+    get_addictiveness_rating,
     get_game_terms,
     list_game_languages,
+    resolve_addictiveness_rating_sid,
     translate_game_term,
 )
 from fm26save.studio import StudioState, serve_studio  # noqa: E402
 
 
 __all__ = [
+    "ADDICTIVENESS_RATING_TIERS",
+    "ADDICTIVENESS_STRINGS_BY_LANG",
     "ALL_28_TABLES",
     "PLAYER_ATTRIBUTE_GROUPS",
     "STAFF_ATTRIBUTE_GROUPS",
     "StudioState",
+    "get_addictiveness_rating",
     "get_game_terms",
     "list_game_languages",
+    "resolve_addictiveness_rating_sid",
     "serve_studio",
     "translate_game_term",
     "ATTRIBUTE_CATEGORIES",

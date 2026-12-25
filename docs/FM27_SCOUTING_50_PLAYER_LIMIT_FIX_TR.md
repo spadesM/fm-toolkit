@@ -1,7 +1,7 @@
 # FM27 — Çoklu Oyuncu Seçiminde 50 Oyuncu Gözlemleme Sınırı: Analiz ve Çözüm
 
-> **Durum:** Kök neden tespit edildi, `game_plugin.dll` üzerinde yama uygulandı ve bayt düzeyinde doğrulandı (7.11.2026).
-> **Oyun:** Football Manager 27 (`fm_Data\Plugins\x86_64\game_plugin.dll`, 404.308.480 bayt)
+> **Durum:** Kök neden tespit edildi, `game_plugin.dll` üzerinde yama uygulandı ve bayt düzeyinde doğrulandı (7.11.2026 ilk sürüm; **11.11.2026 güncellemesi** sonrası yeniden uyarlandı ve doğrulandı).
+> **Oyun:** Football Manager 27 (`fm_Data\Plugins\x86_64\game_plugin.dll`, 11.11.2026 sürümünde `398.661.632` bayt; 2.11.2026 sürümünde `404.308.480` bayt)
 > **Araç:** [`fm26save/ui_patches.py`](../fm26save/ui_patches.py) (`scout-player-limit` yaması) ve [`fm26save/cli.py`](../fm26save/cli.py) (`patch-ui` alt komutu)
 
 ---
@@ -163,29 +163,27 @@ Sınırın kaldırılması veya yükseltilmesi durumunda alt akıştaki (downstr
 
 ## 6. Teknik yama detayları ve çapa (anchor) doğrulaması
 
-| Özellik | Değer |
-|---|---|
-| Hedef dosya | `fm_Data\Plugins\x86_64\game_plugin.dll` |
-| Orijinal boyut | `404.308.480` bayt |
-| Orijinal SHA1 (`.bak`) | `c474ab463cc31d5b4e7de5842e1b7354bca74cf3` |
-| Yamalı SHA1 (`max_players=5000`) | `0b58902c80a3f08e47cd01b39d92260e3bfe99da` |
-| Fonksiyon başlangıcı | `VA = 0x180FDE520` (`raw = 0x00FDD920`) |
-| Çapa (Anchor) adresi | `VA = 0x180FDEBCC` (`raw = 0x00FDDFCC`, 11 bayt: `48 8b 4d e8 48 2b 4d e0 48 81 f9`) |
-| Yamalanan `imm32` adresi | `VA = 0x180FDEBD7` (`raw = 0x00FDDFD7`, 4 bayt `uint32_le`) |
-| Sonek (Suffix) doğrulaması | `VA = 0x180FDEBDB` (`raw = 0x00FDDFDB`, 2 bayt: `0f 83`) |
-| Orijinal `imm32` değeri | `0x00000198` (`408` = `(50 + 1) * 8`, baytlar: `98 01 00 00`) |
-| Yamalı `imm32` değeri (`5000`) | `0x00009C48` (`40008` = `(5000 + 1) * 8`, baytlar: `48 9c 00 00`) |
+| Özellik | Değer (11.11.2026 Sürümü) | Değer (2.11.2026 Sürümü) |
+|---|---|---|
+| Hedef dosya | `fm_Data\Plugins\x86_64\game_plugin.dll` | `fm_Data\Plugins\x86_64\game_plugin.dll` |
+| Orijinal boyut | `398.661.632` bayt | `404.308.480` bayt |
+| Orijinal SHA1 (`.bak`) | `4ca949956767628bc66304954a605e86268a0c58` | `c474ab463cc31d5b4e7de5842e1b7354bca74cf3` |
+| Çapa (Anchor) adresi | `VA = 0x1810041AC` (`raw = 0x010035AC`, 11 bayt: `48 8b 4d e8 48 2b 4d e0 48 81 f9`) | `VA = 0x180FDEBCC` (`raw = 0x00FDDFCC`) |
+| Yamalanan `imm32` adresi | `VA = 0x1810041B7` (`raw = 0x010035B7`, 4 bayt `uint32_le`) | `VA = 0x180FDEBD7` (`raw = 0x00FDDFD7`) |
+| Sonek (Suffix) doğrulaması | `VA = 0x1810041BB` (`raw = 0x010035BB`, 2 bayt: `0f 83`) | `VA = 0x180FDEBDB` (`raw = 0x00FDDFDB`) |
+| Orijinal `imm32` değeri | `0x00000198` (`408` = `(50 + 1) * 8`, baytlar: `98 01 00 00`) | `0x00000198` |
+| Yamalı `imm32` değeri (`5000`) | `0x00009C48` (`40008` = `(5000 + 1) * 8`, baytlar: `48 9c 00 00`) | `0x00009C48` |
 
-11 baytlık `48 8b 4d e8 48 2b 4d e0 48 81 f9` komut dizisi, 404 MB'lık `game_plugin.dll` içinde **yalnızca tek bir noktada (`0x00FDDFCC`)** geçmektedir. Bu sayede `fm26save/ui_patches.py`:
-1. Küçük oyun güncellemelerinde ofset kaysa bile komutu otomatik olarak bulur.
+11 baytlık `48 8b 4d e8 48 2b 4d e0 48 81 f9` komut dizisi, `game_plugin.dll` içinde **yalnızca tek bir noktada** geçmektedir. Bu sayede `fm26save/ui_patches.py`:
+1. Oyun güncellemelerinde ofset kaysa bile komutu otomatik olarak bulur ve eski sürümden kalan `.bak` dosyasını tespit edip yeni sürümün temiz yedeğiyle yeniler.
 2. Yama zaten uygulanmış olsa bile mevcut `max_players = (imm32 / 8) - 1` değerini okuyup raporlar ve farklı bir `--max-players` değerine doğrudan güncelleyebilir.
 
 ---
 
 ## 7. İlgili diğer 50 oyuncu sınırları (Squad Planner)
 
-Araştırma sırasında `game_plugin.dll` içindeki tüm `ActionContributor` sınıflarında `50` / `51` (`0x32` / `0x33` / `0x190` / `0x198`) sabitleri taranmış ve bir başka noktada daha 50 oyuncu sınırı bulunduğu belgelenmiştir:
+Araştırma sırasında `game_plugin.dll` içindeki tüm `ActionContributor` sınıflarında `50` / `51` (`0x32` / `0x33` / `0x190` / `0x198`) sabitleri taranmış ve bir başka noktada daha 50 oyuncu sınırı bulunduğu belgelenmiştir (`squad-planner-limit` yaması olarak eklenmiştir):
 
 - **Kadro Planlayıcı (Squad Planner — `ActionContributor [71] / [73]`):**
-  - `VA = 0x180FC64EA` (`raw = 0x00FC58EA`): `cmp rdi, 0x33` (`51`)
-  - Bir Kadro Planlayıcı mevki kutucuğuna (`'posn'`, `'SPPT'`) aynı anda **50'den fazla oyuncu** eklenmeye çalışıldığında `'disa'` (*disabled*) bayrağını `true` yapar. Bu kontrol yalnızca Kadro Planlayıcı mevki listelerine aittir; gözlemcilik (Scouting) sistemini etkilemez.
+  - 11.11.2026 sürümünde `VA = 0x180FEBB3A` (`raw = 0x00FEAF3A`), 2.11.2026 sürümünde `VA = 0x180FC64EA` (`raw = 0x00FC58EA`): `cmp rdi, 0x33` (`51`)
+  - Bir Kadro Planlayıcı mevki kutucuğuna (`'posn'`, `'SPPT'`) aynı anda **50'den fazla oyuncu** eklenmeye çalışıldığında `'disa'` (*disabled*) bayrağını `true` yapar. `squad-planner-limit` yaması bu komutu `48 81 ff <imm32>` + `NOP` olarak yeniden yazarak sınırı varsayılan `500` oyuncuya yükseltir.
